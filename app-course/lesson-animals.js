@@ -8,13 +8,13 @@ const professionPortraits = {
   'Είμαι μηχανικός.':[27,438], 'Είμαι μάγειρας.':[436,438], 'Είμαι οδηγός.':[842,438],
   'Είμαι γραμματέας.':[26,843], 'Είμαι πωλητής.':[435,843], 'Είμαι πωλήτρια.':[842,843]
 };
-function cardPicture(card) {
-  const offset = professionPortraits[card[1]];
-  if (!offset) return card[0];
+function professionPicture(phrase) {
+  const offset = professionPortraits[phrase];
+  if (!offset) return "";
   const [x,y] = offset.map(value => -value * .4);
   return `<span aria-hidden="true" style="display:inline-block;width:150px;height:150px;border-radius:16px;background:url('art/professions.jpg') ${x}px ${y}px / 498.4px 505.2px no-repeat"></span>`;
 }
-function showCard(){stage='card';const c=data.cards[card];layout(`<div class="progress"><span style="width:${(card+1)/data.cards.length*100}%"></span></div><div class="count">Карточка ${card+1} из ${data.cards.length}</div><div class="card"><button id="listen" class="listen">🔊 Слушать</button><div class="pic">${cardPicture(c)}</div><div class="greek" lang="el">${c[1]}</div><button id="flip" class="link">Показать перевод</button><div id="tr" class="translation" hidden>${c[2]}</div></div><div class="actions"><button id="back">← Назад</button><button id="next" class="primary">${card===data.cards.length-1?'К упражнениям →':'Далее →'}</button></div><div class="tip">${c[3] ?? (n===3?'Сначала послушай слово, затем открой перевод.':'Греческие слова меняются в предложении: пока просто запоминай фразу целиком.')}</div>`);document.querySelector('#listen').onclick=()=>play(c[1]);document.querySelector('#flip').onclick=()=>{let tr=document.querySelector('#tr');tr.hidden=!tr.hidden;document.querySelector('#flip').textContent=tr.hidden?'Показать перевод':'Скрыть перевод'};document.querySelector('#back').disabled=card===0;document.querySelector('#back').onclick=()=>{card--;showCard()};document.querySelector('#next').onclick=()=>{if(card<data.cards.length-1){card++;showCard()}else{task=0;showTask()}}}
+function showCard(){stage='card';const c=data.cards[card];layout(`<div class="progress"><span style="width:${(card+1)/data.cards.length*100}%"></span></div><div class="count">Карточка ${card+1} из ${data.cards.length}</div><div class="card"><button id="listen" class="listen">🔊 Слушать</button><div class="pic">${c[0]}</div><div class="greek" lang="el">${c[1]}</div><button id="flip" class="link">Показать перевод</button><div id="tr" class="translation" hidden>${c[2]}</div></div><div class="actions"><button id="back">← Назад</button><button id="next" class="primary">${card===data.cards.length-1?'К упражнениям →':'Далее →'}</button></div><div class="tip">${c[3] ?? (n===3?'Сначала послушай слово, затем открой перевод.':'Греческие слова меняются в предложении: пока просто запоминай фразу целиком.')}</div>`);document.querySelector('#listen').onclick=()=>play(c[1]);document.querySelector('#flip').onclick=()=>{let tr=document.querySelector('#tr');tr.hidden=!tr.hidden;document.querySelector('#flip').textContent=tr.hidden?'Показать перевод':'Скрыть перевод'};document.querySelector('#back').disabled=card===0;document.querySelector('#back').onclick=()=>{card--;showCard()};document.querySelector('#next').onclick=()=>{if(card<data.cards.length-1){card++;showCard()}else{task=0;showTask()}}}
 function showTask(){stage='task';selected=[];picked=null;matched=[];solved=false;if(task>=data.tasks.length){layout(`<div class="box"><div class="pic">🏆</div><h2>Урок пройден!</h2><p>Ты познакомилась с новыми словами и потренировалась.</p><div class="actions"><button id="repeat">Повторить урок</button><a class="primary alink" href="${nextPage}">${n===110?'Все модули →':n===5||n===10?'К повторению →':n===105?'К модулю 2 →':'Следующий урок →'}</a></div></div>`);document.querySelector('#repeat').onclick=()=>{card=0;task=0;startLesson()};return}let t=data.tasks[task];layout(`<div class="box"><div class="count">ПРАКТИКА · ${task+1} / ${data.tasks.length}</div><div class="progress"><span style="width:${task/data.tasks.length*100}%"></span></div><h2>${t.q}</h2><div id="content"></div><p id="feedback" class="feedback" aria-live="polite"></p><div class="actions"><button id="prevTask">← Назад</button><button id="nextTask" class="primary">Дальше →</button></div></div>`);let content=document.querySelector('#content');
 answerHint = createAnswerHint(document.querySelector('#feedback'), play);
 const error = () => {
@@ -111,6 +111,12 @@ if(t.kind==='pairs'){
     picked=i;
     sources.forEach((source,j)=>source.classList.toggle('selected',j===i));
   }));
+  if(t.portraits) sources.forEach((source,i)=>{
+    const label=source.textContent;
+    source.setAttribute('aria-label',label);
+    source.innerHTML=professionPicture(t.pairs[i][1]);
+    if(!source.firstChild)source.textContent=label;
+  });
   left.append(...sources);
   [...t.pairs.keys()].reverse().forEach(i=>{
     const target=button(t.pairs[i][1],()=>{
